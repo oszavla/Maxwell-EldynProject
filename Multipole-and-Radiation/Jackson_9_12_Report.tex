@@ -1,0 +1,421 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath, amssymb, amsfonts, bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc}
+\usepackage{listings}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    citecolor=blue!60!black,
+    urlcolor=blue!60!black,
+    pdftitle={Radiasi Multipol dari Antena Linear Center-Fed (Jackson Section 9.12)},
+    pdfauthor={Proyek Elektrodinamika Klasik}
+}
+
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{blue!70!black}\bfseries,
+    commentstyle=\color{green!45!black}\itshape,
+    stringstyle=\color{red!60!black},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    stepnumber=1,
+    numbersep=6pt,
+    backgroundcolor=\color{gray!6},
+    frame=single,
+    rulecolor=\color{gray!40},
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4
+}
+
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\ee}{\mathrm{e}}
+\newcommand{\ii}{\mathrm{i}}
+\newcommand{\vb}[1]{\mathbf{#1}}
+
+\title{\textbf{Analisis Matematis dan Simulasi Numerik Radiasi Multipol\\dari Antena Linear \textit{Center-Fed}}\\[0.4em]
+\large Studi Kasus J.D. Jackson, \textit{Classical Electrodynamics} (Edisi ke-3, SI), Section 9.12}
+\author{Laporan Proyek Elektrodinamika Klasik}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Dokumen ini menyajikan penurunan matematis secara lengkap, runtut, dan ilmiah untuk studi kasus \textbf{Section 9.12} pada buku \textit{Classical Electrodynamics} karya J.D. Jackson (Edisi ke-3, satuan SI), yaitu radiasi multipol dari antena linear \textit{center-fed}. Penurunan dimulai dari hukum fundamental (Persamaan Maxwell dalam ruang bebas dengan sumber harmonik) dan asumsi-asumsi fisis dasar, dilanjutkan dengan formalisme ekspansi multipol eksak (Section 9.10), hingga diperoleh koefisien multipol listrik $a_E(l,0)$, distribusi sudut daya radiasi $\dd P/\dd\Omega$ (Gambar 9.7), serta daya total teradiasi $P$ sebagai fungsi panjang listrik $kd$ (Gambar 9.8). Seluruh hasil analitik dibandingkan dengan solusi tertutup eksak (Section 9.4) dan pendekatan dipol panjang gelombang panjang melalui simulasi numerik Python yang menyertai laporan ini pada berkas \texttt{Jackson\_9\_12\_Multipole\_Radiation.ipynb}.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ==============================================================================
+\section{Pendahuluan dan Peta Konsep Penurunan}
+% ==============================================================================
+
+Dalam kajian radiasi elektromagnetik, ekspansi multipol pada limit panjang gelombang panjang ($kr_{\text{maks}} \ll 1$) merupakan alat yang sangat ampuh untuk sistem mikroskopik seperti atom dan inti atom. Namun, untuk sistem makroskopik seperti antena, dimensi sumber $d$ sering kali sebanding dengan panjang gelombang radiasi $\lambda$ ($kd \sim \pi$ atau $2\pi$). Pada kondisi tersebut, pendekatan panjang gelombang panjang tidak lagi berlaku dan kita wajib menggunakan \textbf{ekspansi multipol eksak} yang valid untuk sembarang frekuensi maupun ukuran sumber.
+
+Pada Section 9.12, Jackson menguji konvergensi dan akurasi ekspansi multipol eksak dengan menerapkannya pada sebuah sistem yang solusi tertutup eksaknya sudah diketahui (dari Section 9.4), yakni \textbf{antena linear \textit{center-fed}} dengan distribusi arus sinusoidal. Gambar~\ref{fig:tikz_flowchart} merangkum alur logika penurunan dari Persamaan Maxwell hingga diperoleh Gambar~9.7 dan Gambar~9.8.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=0.85cm and 1.2cm,
+    box/.style={rectangle, rounded corners=4pt, draw=blue!55!black, fill=blue!5, thick, text width=6.2cm, align=center, inner sep=6pt, font=\small},
+    arrow/.style={-{Stealth[length=2.5mm]}, thick, draw=blue!60!black}
+]
+\node[box] (maxwell) {\textbf{1. Persamaan Fundamental}\\Persamaan Maxwell (9.157) \& Kontinuitas (9.158) untuk sumber harmonik $\ee^{-\ii\omega t}$};
+\node[box, below=of maxwell] (helmholtz) {\textbf{2. Medan Bebas Divergensi}\\$\vb{E}' = \vb{E} + \frac{\ii}{\omega\epsilon_0}\vb{J}$ $\Rightarrow$ Pers. Helmholtz Skalar untuk $\vb{r}\cdot\vb{H}'$ dan $\vb{r}\cdot\vb{E}'$ (9.162)};
+\node[box, below=of helmholtz] (coeff) {\textbf{3. Koefisien Multipol Eksak}\\Proyeksi fungsi Green gelombang keluar $\Rightarrow$ $a_E(l,m), a_M(l,m)$ (9.167--9.168)};
+\node[box, below=of coeff] (antenna) {\textbf{4. Aplikasi Antena Center-Fed}\\Asumsi kawat tipis, arus sinusoidal (9.183), simetri $\Rightarrow a_M=0$, $m=0$, $l$ ganjil (9.184)};
+
+\node[box, below left=1.0cm and -1.9cm of antenna, text width=5.0cm, fill=green!6, draw=green!50!black] (fig97) {\textbf{5a. Distribusi Sudut (Gbr. 9.7)}\\$\dd P/\dd\Omega$ (9.185--9.187) vs Solusi Eksak (9.57) untuk $kd=\pi, 2\pi$};
+\node[box, below right=1.0cm and -1.9cm of antenna, text width=5.0cm, fill=orange!8, draw=orange!60!black] (fig98) {\textbf{5b. Daya Total (Gbr. 9.8)}\\$P(kd)$ (9.188) vs Dipol Eksak ($E1$) \& Dipol Panjang Gelombang Panjang};
+
+\draw[arrow] (maxwell) -- (helmholtz);
+\draw[arrow] (helmholtz) -- (coeff);
+\draw[arrow] (coeff) -- (antenna);
+\draw[arrow] (antenna) -- (fig97);
+\draw[arrow] (antenna) -- (fig98);
+\end{tikzpicture}
+\caption{Diagram alir penurunan matematis pada Section 9.12 dari Persamaan Maxwell hingga Gambar 9.7 dan 9.8.}
+\label{fig:tikz_flowchart}
+\end{figure}
+
+% ==============================================================================
+\section{Penurunan Formalisme Multipol dari Persamaan Maxwell}
+% ==============================================================================
+
+\subsection{Persamaan Maxwell dalam Domain Frekuensi}
+Tinjau distribusi sumber elektromagnetik yang terlokalisasi dalam ruang bebas: rapat muatan $\rho(\vb{x},t)$, rapat arus bebas $\vb{J}(\vb{x},t)$, dan rapat magnetisasi intrinsik $\bm{\mathcal{M}}(\vb{x},t)$. Dengan menguraikan ketergantungan waktunya ke dalam komponen Fourier harmonik $\ee^{-\ii\omega t}$ (Pers. 9.156):
+\begin{equation}
+\rho(\vb{x},t) = \rho(\vb{x})\ee^{-\ii\omega t}, \qquad
+\vb{J}(\vb{x},t) = \vb{J}(\vb{x})\ee^{-\ii\omega t}, \qquad
+\bm{\mathcal{M}}(\vb{x},t) = \bm{\mathcal{M}}(\vb{x})\ee^{-\ii\omega t},
+\end{equation}
+serta mendefinisikan bilangan gelombang $k = \omega/c$, impedansi ruang hampa $Z_0 = \sqrt{\mu_0/\epsilon_0}$, dan medan bantu $\vb{H}' = \vb{B}/\mu_0$, Persamaan Maxwell dalam satuan SI mengambil bentuk (Pers. 9.157):
+\begin{align}
+\nabla \cdot \vb{H}' &= 0, & \nabla \times \vb{E} - \ii k Z_0 \vb{H}' &= 0, \\
+\nabla \cdot \vb{E} &= \frac{\rho}{\epsilon_0}, & \nabla \times \vb{H}' + \frac{\ii k}{Z_0} \vb{E} &= \vb{J} + \nabla \times \bm{\mathcal{M}},
+\end{align}
+yang terikat oleh \textbf{persamaan kontinuitas} muatan (Pers. 9.158):
+\begin{equation}
+\ii\omega \rho = \nabla \cdot \vb{J}.
+\end{equation}
+
+\subsection{Medan Bebas Divergensi dan Persamaan Helmholtz Skalar}
+Untuk menyederhanakan ekspansi di luar sumber, kita bekerja dengan pasangan medan yang keduanya bebas divergensi: $\vb{H}'$ dan (Pers. 9.159)
+\begin{equation}
+\vb{E}' = \vb{E} + \frac{\ii}{\omega\epsilon_0}\vb{J}.
+\end{equation}
+Berdasarkan persamaan kontinuitas, $\nabla\cdot\vb{E}' = \frac{\rho}{\epsilon_0} + \frac{\ii}{\omega\epsilon_0}(\ii\omega\rho) = 0$. Di daerah luar sumber ($\vb{J}=0, \bm{\mathcal{M}}=0$), jelas bahwa $\vb{E}' = \vb{E}$ dan $\vb{H}' = \vb{H}$. Substitusi $\vb{E}'$ ke persamaan \textit{curl} Maxwell (Pers. 9.160) dan pengambilan \textit{curl} kedua menghasilkan persamaan gelombang Helmholtz tak homogen (Pers. 9.161):
+\begin{align}
+(\nabla^2 + k^2)\vb{H}' &= -\nabla \times (\vb{J} + \nabla \times \bm{\mathcal{M}}), \\
+(\nabla^2 + k^2)\vb{E}' &= -\ii Z_0 k \, \nabla \times \left(\bm{\mathcal{M}} + \frac{1}{k^2}\nabla \times \vb{J}\right).
+\end{align}
+
+Pada daerah bebas sumber, solusi umum medan multipol ditentukan secara unik oleh dua skalar radial, yaitu $\vb{r}\cdot\vb{H}'$ dan $\vb{r}\cdot\vb{E}'$. Menggunakan operator momentum sudut $\vb{L} = -\ii(\vb{r}\times\nabla)$ dan identitas vektor $\vb{r}\cdot(\nabla\times\vb{A}) = \ii\vb{L}\cdot\vb{A}$, persamaan gelombang vektor di atas direduksi menjadi dua persamaan Helmholtz skalar (Pers. 9.162):
+\begin{align}
+(\nabla^2 + k^2)(\vb{r}\cdot\vb{H}') &= -\ii\vb{L}\cdot(\vb{J} + \nabla\times\bm{\mathcal{M}}), \\
+(\nabla^2 + k^2)(\vb{r}\cdot\vb{E}') &= Z_0 k\,\vb{L}\cdot\left(\bm{\mathcal{M}} + \frac{1}{k^2}\nabla\times\vb{J}\right).
+\end{align}
+
+\subsection{Koefisien Multipol Eksak dan Limit Panjang Gelombang Panjang}
+Dengan syarat batas gelombang keluar (\textit{outgoing waves}) di tak hingga, solusi persamaan Helmholtz skalar menggunakan fungsi Green $\frac{\ee^{\ii k|\vb{x}-\vb{x}'|}}{4\pi|\vb{x}-\vb{x}'|}$ beserta ekspansi gelombang bola (Pers. 9.164):
+\begin{equation}
+\frac{1}{4\pi}\int \dd\Omega\, Y_{lm}^*(\theta,\phi)\frac{\ee^{\ii k|\vb{x}-\vb{x}'|}}{|\vb{x}-\vb{x}'|} = \ii k\, h_l^{(1)}(kr)\, j_l(kr')\, Y_{lm}^*(\theta',\phi') \qquad (r > r').
+\end{equation}
+Setelah menerapkan identitas vektor $\vb{L}\cdot(\nabla\times\vb{A}) = \ii\nabla^2(\vb{r}\cdot\vb{A}) - \frac{\ii}{r}\frac{\partial}{\partial r}(r^2\nabla\cdot\vb{A})$ dan integrasi parsial radial (Pers. 9.166), diperoleh bentuk \textbf{eksak} koefisien multipol listrik $a_E(l,m)$ dan magnetik $a_M(l,m)$ yang berlaku untuk sembarang $k$ dan ukuran sumber (Pers. 9.167--9.168):
+\begin{align}
+a_E(l, m) &= \frac{k^2}{\ii\sqrt{l(l+1)}} \int Y_{lm}^* \left\{ c\rho \frac{\partial}{\partial r}\big[r j_l(kr)\big] + \ii k (\vb{r}\cdot\vb{J}) j_l(kr) - \ii k \nabla\cdot(\vb{r}\times\bm{\mathcal{M}}) j_l(kr) \right\} \dd^3x, \label{eq:aE_exact} \\
+a_M(l, m) &= \frac{k^2}{\ii\sqrt{l(l+1)}} \int Y_{lm}^* \left\{ \nabla\cdot(\vb{r}\times\vb{J}) j_l(kr) + \nabla\cdot\bm{\mathcal{M}}\frac{\partial}{\partial r}\big[r j_l(kr)\big] - k^2 (\vb{r}\cdot\bm{\mathcal{M}}) j_l(kr) \right\} \dd^3x. \label{eq:aM_exact}
+\end{align}
+
+Apabila ukuran sumber jauh lebih kecil daripada panjang gelombang ($kr_{\text{maks}} \ll 1$), kita dapat memakai aproksimasi argumen kecil fungsi Bessel bola $j_l(kr) \simeq \frac{(kr)^l}{(2l+1)!!}$, yang menghasilkan \textbf{pendekatan panjang gelombang panjang} (Pers. 9.169--9.170):
+\begin{equation}
+a_E^{\text{LW}}(l,m) \simeq \frac{c k^{l+2}}{\ii (2l+1)!!}\left(\frac{l+1}{l}\right)^{1/2} (Q_{lm} + Q'_{lm}), \qquad Q_{lm} = \int r^l Y_{lm}^* \rho\,\dd^3x. \label{eq:aE_LW}
+\end{equation}
+
+\subsection{Distribusi Sudut dan Daya Total di Zona Radiasi}
+Di zona radiasi ($kr \gg 1$), harmonik bola vektor ternormalisasi didefinisikan sebagai $\vb{X}_{lm}(\theta,\phi) = \frac{1}{\sqrt{l(l+1)}}\vb{L}Y_{lm}(\theta,\phi)$. Daya rata-rata waktu yang diradiasikan per satuan sudut ruang $\dd\Omega$ adalah (Pers. 9.150):
+\begin{equation}
+\frac{\dd P}{\dd\Omega} = \frac{Z_0}{2k^2} \left| \sum_{l,m} (-\ii)^{l+1} \big[ a_E(l,m)\vb{X}_{lm}\times\vb{n} + a_M(l,m)\vb{X}_{lm} \big] \right|^2, \label{eq:dPdOmega_general}
+\end{equation}
+dengan $\vb{n} = \hat{\vb{r}}$. Karena sifat ortonormalitas $\int \vb{X}_{l'm'}^*\cdot\vb{X}_{lm}\,\dd\Omega = \delta_{ll'}\delta_{mm'}$ dan $\int \vb{X}_{l'm'}^*\cdot(\vb{n}\times\vb{X}_{lm})\,\dd\Omega = 0$, integrasi terhadap seluruh sudut ruang menghilangkan seluruh suku interferensi dan menghasilkan daya total teradiasi (Pers. 9.155):
+\begin{equation}
+P = \frac{Z_0}{2k^2} \sum_{l,m} \big[ |a_E(l,m)|^2 + |a_M(l,m)|^2 \big]. \label{eq:Ptotal_general}
+\end{equation}
+
+% ==============================================================================
+\section{Aplikasi pada Antena Linear \textit{Center-Fed} (Section 9.12)}
+% ==============================================================================
+
+\subsection{Geometri dan Asumsi Dasar}
+Tinjau sebuah antena kawat tipis lurus sepanjang $d$ yang diletakkan di sepanjang sumbu-$z$ pada selang $-d/2 \le z \le d/2$, dengan celah pengumpan (\textit{center feed gap}) sangat kecil di pusat $z = 0$, seperti diilustrasikan pada Gambar~\ref{fig:tikz_antenna}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=1.05, >=Stealth]
+    % Sumbu koordinat
+    \draw[->, gray, thin] (-2.2,0) -- (2.8,0) node[right, black] {$y$};
+    \draw[->, gray, thin] (0,0) -- (-1.6,-1.1) node[below left, black] {$x$};
+    \draw[->, gray, thin] (0,-2.6) -- (0,2.8) node[above, black] {$z$};
+
+    % Antena lengan atas dan bawah
+    \draw[line width=3.2pt, blue!70!black] (0,0.12) -- (0,2.0);
+    \draw[line width=3.2pt, blue!70!black] (0,-0.12) -- (0,-2.0);
+
+    % Celah pusat dan coaxial feed
+    \draw[fill=white, draw=black] (0,0) circle (0.08);
+    \draw[thick, red!70!black] (-1.7, 0.08) -- (-0.08, 0.08);
+    \draw[thick, red!70!black] (-1.7,-0.08) -- (-0.08,-0.08);
+    \node[left, font=\footnotesize, red!70!black] at (-1.7,0) {Celah pengumpan ($z=0$)};
+
+    % Label ujung antena
+    \draw[dashed, gray] (-0.3, 2.0) -- (0.3, 2.0);
+    \node[left, black, font=\small] at (-0.3, 2.0) {$z = +\frac{d}{2},\; I=0$};
+    \draw[dashed, gray] (-0.3,-2.0) -- (0.3,-2.0);
+    \node[right, black, font=\small] at (0.3,-2.0) {$z = -\frac{d}{2},\; I=0$};
+
+    % Panah arah arus I(z)
+    \draw[->, thick, green!50!black] (-0.22, 0.45) -- (-0.22, 1.25) node[midway, left, font=\footnotesize] {$I(z)$};
+    \draw[->, thick, green!50!black] (0.22,-1.3) -- (0.22,-0.5) node[midway, right, font=\footnotesize] {$I(z)$};
+
+    % Vektor pengamatan n dan sudut theta
+    \draw[->, very thick, black] (0,0) -- (2.5,1.5) node[above right] {$\vb{n} = \hat{\vb{r}}$};
+    \draw[->] (0,0.85) arc (90:31:0.85);
+    \node at (0.42, 0.98) {$\theta$};
+\end{tikzpicture}
+\caption{Geometri antena linear \textit{center-fed} sepanjang sumbu-$z$ dari $-d/2$ hingga $+d/2$ dalam sistem koordinat bola.}
+\label{fig:tikz_antenna}
+\end{figure}
+
+Asumsi-asumsi fisis yang digunakan pada Section 9.12 adalah:
+\begin{enumerate}
+    \item \textbf{Kawat sangat tipis}: jejari penampang $a \ll d$ dan $a \ll \lambda$, sehingga arus hanya mengalir secara satu dimensi di sepanjang sumbu-$z$.
+    \item \textbf{Simetri genap dan syarat batas ujung terbuka}: arus bersifat genap terhadap $z$ dan lenyap di kedua ujung antena, $I(z,t) = I(|z|)\ee^{-\ii\omega t}$ dengan $I(d/2) = 0$ (Pers. 9.178).
+    \item \textbf{Tidak ada magnetisasi intrinsik}: $\bm{\mathcal{M}} = 0$.
+    \item \textbf{Distribusi arus sinusoidal}: dengan mengabaikan modifikasi profil arus akibat redaman radiasi (valid pada limit kawat sangat tipis), variasi harmonik $\ee^{-\ii\omega t}$ berpasangan dengan gelombang berdiri spasial $k = \omega/c$ (Pers. 9.183):
+    \begin{equation}
+    I(z) = I \sin\left(\frac{kd}{2} - k|z|\right), \qquad |z| \le \frac{d}{2}, \label{eq:I_sin}
+    \end{equation}
+    dengan $I$ menyatakan arus puncak (jika $kd \ge \pi$). Profil arus ini ditampilkan pada Gambar~\ref{fig:current_dist}.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/fig_support_current.pdf}
+\caption{Distribusi arus sinusoidal ternormalisasi $I(z)/I$ sepanjang antena untuk berbagai nilai $kd$.}
+\label{fig:current_dist}
+\end{figure}
+
+\subsection{Rapat Arus, Rapat Muatan, dan Aturan Seleksi}
+Karena arus terkurung di sumbu-$z$ ($\theta=0$ dan $\theta=\pi$) dengan arah alir $+\hat{\vb{z}}$ pada kedua lengan, dalam koordinat bola untuk $r < d/2$ arahnya adalah $+\hat{\vb{r}}$ pada $\theta=0$ dan $-\hat{\vb{r}}$ pada $\theta=\pi$. Rapat arus $\vb{J}(\vb{x})$ dituliskan menggunakan fungsi delta Dirac (Pers. 9.179):
+\begin{equation}
+\vb{J}(\vb{x}) = \hat{\vb{r}} \frac{I(r)}{2\pi r^2} \big[ \delta(\cos\theta - 1) - \delta(\cos\theta + 1) \big]. \label{eq:J_radial}
+\end{equation}
+Dari persamaan kontinuitas $\ii\omega\rho = \nabla\cdot\vb{J} = \frac{1}{r^2}\frac{\partial}{\partial r}(r^2 J_r)$, diperoleh rapat muatan (Pers. 9.180):
+\begin{equation}
+\rho(\vb{x}) = \frac{1}{\ii\omega}\frac{\dd I(r)}{\dd r} \left[ \frac{\delta(\cos\theta - 1) - \delta(\cos\theta + 1)}{2\pi r^2} \right]. \label{eq:rho_radial}
+\end{equation}
+
+Karena arus bersifat murni radial ($\vb{r}\times\vb{J} = 0$) dan $\bm{\mathcal{M}} = 0$, Persamaan~\eqref{eq:aM_exact} segera memberikan:
+\begin{equation}
+a_M(l, m) = 0 \qquad \forall\, l, m.
+\end{equation}
+Dengan memasukkan~\eqref{eq:J_radial} dan~\eqref{eq:rho_radial} ke dalam~\eqref{eq:aE_exact}, kita peroleh (Pers. 9.181):
+\begin{equation}
+a_E(l, m) = \frac{k^2}{2\pi\sqrt{l(l+1)}} \int_0^{d/2} \dd r \left\{ k r j_l(kr) I(r) - \frac{1}{k}\frac{\dd I}{\dd r}\frac{\dd}{\dd r}\big[r j_l(kr)\big] \right\} \int \dd\Omega\, Y_{lm}^* \big[\delta(\cos\theta-1) - \delta(\cos\theta+1)\big].
+\end{equation}
+Integral sudutnya menghasilkan \textbf{aturan seleksi}:
+\begin{equation}
+\int_0^{2\pi}\dd\phi \int_{-1}^{1}\dd(\cos\theta)\, Y_{lm}^*(\theta,\phi)\big[\delta(\cos\theta-1)-\delta(\cos\theta+1)\big] = 2\pi\delta_{m,0}\big[Y_{l0}(0) - Y_{l0}(\pi)\big].
+\end{equation}
+Simetri silinder memaksa $m = 0$. Lebih lanjut, karena $Y_{l0}(\theta) = \sqrt{\frac{2l+1}{4\pi}} P_l(\cos\theta)$ dengan $P_l(1)=1$ dan $P_l(-1)=(-1)^l$, suku dalam kurung siku lenyap untuk $l$ genap dan bernilai $\sqrt{4\pi(2l+1)}$ untuk \textbf{$l$ ganjil}.
+
+\subsection{Integrasi Radial dan Koefisien Multipol Listrik Akhir}
+Melalui integrasi parsial pada suku kedua, Jackson menyusun ulang integral radial menjadi (Pers. 9.182):
+\begin{equation}
+a_E(l, 0) = \frac{k}{2\pi}\left[\frac{4\pi(2l+1)}{l(l+1)}\right]^{1/2} \int_0^{d/2} \left\{ -\frac{\dd}{\dd r}\left[r j_l(kr)\frac{\dd I}{\dd r}\right] + r j_l(kr)\left(\frac{\dd^2 I}{\dd r^2} + k^2 I\right) \right\} \dd r.
+\end{equation}
+Substitusi arus sinusoidal $I(r) = I\sin(kd/2 - kr)$ membuat $\frac{\dd^2 I}{\dd r^2} + k^2 I = 0$, sehingga suku kedua lenyap identik. Suku pertama berupa diferensial sempurna yang dievaluasi pada batas $r=0$ dan $r=d/2$ (di mana $\left.\frac{\dd I}{\dd r}\right|_{r=d/2} = -kI$):
+\begin{equation}
+a_E(l, 0) = \frac{I}{\pi d}\left[\frac{4\pi(2l+1)}{l(l+1)}\right]^{1/2} \left[\left(\frac{kd}{2}\right)^2 j_l\left(\frac{kd}{2}\right)\right], \qquad l\text{ ganjil}. \label{eq:aE_final}
+\end{equation}
+
+Tabel~\ref{tab:9_2} menyajikan hasil perhitungan numerik Persamaan~\eqref{eq:aE_final} untuk antena setengah gelombang ($kd=\pi$) dan gelombang penuh ($kd=2\pi$), yang sesuai dengan Tabel 9.2 di Jackson. Gambar~\ref{fig:multipole_coeffs} memperlihatkan perilaku $|a_E(l,0)|$ terhadap $kd$ dan konvergensi spektrumnya terhadap orde $l$.
+
+\begin{table}[H]
+\centering
+\caption{Perbandingan koefisien multipol listrik (Tabel 9.2 Jackson vs simulasi Python).}
+\label{tab:9_2}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$kd$ & $a_E(1,0)/(I/d)$ & $a_E(3,0)/a_E(1,0)$ & $a_E(5,0)/a_E(1,0)$ & Koef. Pers. (9.187) \\ \midrule
+$\pi$  & $\sqrt{6/\pi} \approx 1{,}38198$ & $4{,}943 \times 10^{-2}$ & $1{,}020 \times 10^{-3}$ & $0{,}0462$ (Jackson: $0{,}0463$) \\
+$2\pi$ & $\sqrt{6\pi} \approx 4{,}34161$ & $0{,}32416$ & $3{,}096 \times 10^{-2}$ & $0{,}3032$ (Jackson: $0{,}3033$) \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_support_multipole_coeffs.pdf}
+\caption{Kiri: Magnitudo koefisien multipol ternormalisasi terhadap $kd$. Kanan: Konvergensi rasio $|a_E(l,0)/a_E(1,0)|$ terhadap orde $l$ pada skala logaritmik.}
+\label{fig:multipole_coeffs}
+\end{figure}
+
+% ==============================================================================
+\section{Distribusi Sudut dan Reproduksi Gambar 9.7}
+% ==============================================================================
+
+\subsection{Solusi Eksak (Section 9.4) vs Ekspansi Multipol Dua Suku}
+Pada Section 9.4.A, potensial vektor $\vb{A}(\vb{x})$ di zona radiasi dihitung langsung dari integral arus sinusoidal, menghasilkan distribusi sudut \textbf{eksak} (Pers. 9.56--9.57):
+\begin{equation}
+\left(\frac{\dd P}{\dd\Omega}\right)_{\text{eksak}} = \frac{Z_0 I^2}{8\pi^2}\left|\frac{\cos\left(\frac{kd}{2}\cos\theta\right) - \cos\left(\frac{kd}{2}\right)}{\sin\theta}\right|^2 =
+\frac{Z_0 I^2}{8\pi^2}
+\begin{cases}
+\dfrac{\cos^2\left(\frac{\pi}{2}\cos\theta\right)}{\sin^2\theta}, & kd = \pi,\\[1.0em]
+\dfrac{4\cos^4\left(\frac{\pi}{2}\cos\theta\right)}{\sin^2\theta}, & kd = 2\pi.
+\end{cases}
+\end{equation}
+
+Sementara itu, mempertahankan dua suku pertama ($l=1$ dan $l=3$) dalam Persamaan~\eqref{eq:dPdOmega_general} memberikan (Pers. 9.185):
+\begin{equation}
+\frac{\dd P}{\dd\Omega} = \frac{Z_0|a_E(1,0)|^2}{4k^2}\left|\vb{L}Y_{1,0} - \frac{a_E(3,0)}{\sqrt{6}\,a_E(1,0)}\vb{L}Y_{3,0}\right|^2.
+\end{equation}
+Dengan memasukkan $|\vb{L}Y_{1,0}|^2 = \frac{3}{4\pi}\sin^2\theta$, $|\vb{L}Y_{3,0}|^2 = \frac{63}{16\pi}\sin^2\theta(5\cos^2\theta - 1)^2$, dan $(\vb{L}Y_{1,0})^*\cdot(\vb{L}Y_{3,0}) = \frac{3\sqrt{21}}{8\pi}\sin^2\theta(5\cos^2\theta-1)$ (Pers. 9.186), diperoleh bentuk eksplisit (Pers. 9.187):
+\begin{equation}
+\frac{\dd P}{\dd\Omega} = \lambda \frac{3 Z_0 I^2}{\pi^3}\left(\frac{3}{8\pi}\sin^2\theta\right)\left|1 - \sqrt{\frac{7}{8}}\frac{a_E(3,0)}{a_E(1,0)}(5\cos^2\theta - 1)\right|^2,
+\end{equation}
+di mana $\lambda = 1$ untuk $kd = \pi$ dan $\lambda = \pi^2/4$ untuk $kd = 2\pi$.
+
+\subsection{Hasil Simulasi Gambar 9.7 dan Plot Pendukung}
+Gambar~\ref{fig:9_7} mereproduksi Gambar 9.7 dari Jackson. Untuk $kd = \pi$, ekspansi dua suku ($l=1,3$) hampir berimpit sempurna dengan kurva eksak. Untuk $kd = 2\pi$, pendekatan dipol murni ($l=1$) terlalu lebar dan gagal menangkap penyempitan berkas, sedangkan ekspansi dua suku sudah sangat baik (galat $< 5\%$ pada daerah radiasi utama), sebagaimana dikonfirmasi secara kuantitatif pada Gambar~\ref{fig:angular_error}. Visualisasi 3D pola radiasinya disajikan pada Gambar~\ref{fig:3d_pattern}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig_9_7_reproduction.pdf}
+\caption{Reproduksi Gambar 9.7: Perbandingan pola radiasi eksak (garis padat), ekspansi multipol dua suku $l=1,3$ (garis putus-putus), dan pendekatan dipol $l=1$ (garis titik-titik) untuk (a) $kd=\pi$ dan (b) $kd=2\pi$.}
+\label{fig:9_7}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_support_angular_error.pdf}
+\caption{Perbandingan distribusi sudut dalam koordinat Kartesian beserta galat relatifnya untuk ekspansi $l=1$, $l=1,3$, dan $l=1,3,5$ terhadap solusi eksak.}
+\label{fig:angular_error}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/fig_support_3d_pattern.pdf}
+\caption{Visualisasi 3D pola radiasi ternormalisasi untuk antena setengah gelombang ($kd=\pi$) dan gelombang penuh ($kd=2\pi$).}
+\label{fig:3d_pattern}
+\end{figure}
+
+% ==============================================================================
+\section{Daya Total Teradiasi dan Reproduksi Gambar 9.8}
+% ==============================================================================
+
+Berdasarkan Persamaan~\eqref{eq:Ptotal_general}, daya total teradiasi adalah (Pers. 9.188):
+\begin{equation}
+P = \frac{Z_0}{2k^2}\sum_{l\text{ ganjil}} |a_E(l,0)|^2.
+\end{equation}
+Dengan menyubstitusikan~\eqref{eq:aE_final} dan menuliskannya dalam bentuk tak berdimensi $\frac{4\pi P}{Z_0 I^2}$, diperoleh:
+\begin{equation}
+\frac{4\pi P}{Z_0 I^2} = \frac{(kd)^2}{2}\sum_{l\text{ ganjil}} \frac{2l+1}{l(l+1)}\, j_l^2\left(\frac{kd}{2}\right).
+\end{equation}
+Untuk membandingkan dengan pendekatan panjang gelombang panjang (Pers.~\eqref{eq:aE_LW}), kita hitung momen dipol listrik $Q_{10} = \int r Y_{10}^* \rho\,\dd^3x$ menggunakan~\eqref{eq:rho_radial}:
+\begin{equation}
+Q_{10} = \frac{1}{\ii\omega}\sqrt{\frac{3}{\pi}}\int_0^{d/2} r\frac{\dd I}{\dd r}\,\dd r = -\frac{I}{\ii\omega k}\sqrt{\frac{3}{\pi}}\left[1 - \cos\left(\frac{kd}{2}\right)\right].
+\end{equation}
+Memasukkan $Q_{10}$ ke dalam~\eqref{eq:aE_LW} untuk $l=1$ memberikan daya dipol panjang gelombang panjang:
+\begin{equation}
+\left(\frac{4\pi P}{Z_0 I^2}\right)_{E1,\text{LW}} = \frac{4}{3}\left[1 - \cos\left(\frac{kd}{2}\right)\right]^2.
+\end{equation}
+
+Gambar~\ref{fig:9_8} mereproduksi Gambar 9.8 Jackson untuk $0 \le kd \le 25$, sementara Gambar~\ref{fig:power_decomp} menguraikan kontribusi masing-masing orde multipol ($E1$ hingga $E9$). Terlihat bahwa untuk $kd \lesssim \pi$, ketiga kurva berimpit rapat. Namun untuk $kd > \pi$, pendekatan panjang gelombang panjang menyimpang tajam (mencapai puncak $16/3 \approx 5{,}33$ di $kd = 2\pi$, jauh di atas nilai eksak $\approx 3{,}32$), dan untuk $kd$ besar, kontribusi multipol orde tinggi ($E3, E5, E7, E9$) mengisi daerah di mana suku dipol eksak $E1$ bernilai nol.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/fig_9_8_reproduction.pdf}
+\caption{Reproduksi Gambar 9.8: Daya total teradiasi $\frac{4\pi P}{Z_0 I^2}$ terhadap $kd$, membandingkan pendekatan dipol panjang gelombang panjang, suku dipol eksak ($E1$), dan jumlah seluruh multipol (hingga $E9$).}
+\label{fig:9_8}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/fig_support_power_decomposition.pdf}
+\caption{Dekomposisi kontribusi individu tiap orde multipol listrik ($E1, E3, E5, E7, E9$) terhadap daya total teradiasi.}
+\label{fig:power_decomp}
+\end{figure}
+
+% ==============================================================================
+\section{Kesimpulan}
+% ==============================================================================
+Melalui penurunan analitik dari Persamaan Maxwell serta simulasi numerik pada Section 9.12, dapat disimpulkan bahwa:
+\begin{enumerate}
+    \item Simetri silinder dan sifat arus radial pada antena linear \textit{center-fed} menyeleksi hanya multipol listrik dengan $m=0$ dan $l$ ganjil, serta meniadakan seluruh multipol magnetik.
+    \item Ekspansi multipol eksak konvergen sangat cepat untuk $kd = \pi$ (dua suku sudah identik dengan solusi eksak secara visual) dan tetap akurat ($<5\%$ pada lobus utama) untuk $kd = 2\pi$.
+    \item Pendekatan dipol panjang gelombang panjang hanya valid untuk $kd \lesssim \pi$; di atas batas tersebut, variasi fasa gelombang sepanjang sumber ($kr \sim 1$) tidak dapat lagi diabaikan dan multipol orde tinggi berperan signifikan.
+\end{enumerate}
+
+% ==============================================================================
+\appendix
+\section{Kode Inti Simulasi Python}
+% ==============================================================================
+Berikut adalah fungsi-fungsi inti Python yang digunakan dalam notebook \texttt{Jackson\_9\_12\_Multipole\_Radiation.ipynb} untuk menghitung koefisien multipol, distribusi sudut, dan daya total:
+
+\begin{lstlisting}
+import numpy as np
+from scipy.special import spherical_jn, lpmv
+
+def a_E_norm(l, kd):
+    if l % 2 == 0 or l < 1:
+        return np.zeros_like(kd, dtype=float)
+    x = np.asarray(kd, dtype=float) / 2.0
+    pref = (1.0 / np.pi) * np.sqrt(4.0 * np.pi * (2 * l + 1) / (l * (l + 1)))
+    return pref * (x**2) * spherical_jn(l, x)
+
+def dPdOmega_exact_norm(theta, kd):
+    theta = np.asarray(theta, dtype=float)
+    sin_t = np.sin(theta)
+    num = np.cos(0.5 * kd * np.cos(theta)) - np.cos(0.5 * kd)
+    out = np.zeros_like(theta)
+    mask = np.abs(sin_t) > 1e-10
+    out[mask] = (1.0 / (8.0 * np.pi**2)) * (num[mask] / sin_t[mask])**2
+    return out
+
+def dPdOmega_multipole_norm(theta, kd, l_max=3):
+    theta = np.asarray(theta, dtype=float)
+    amp = np.zeros_like(theta, dtype=float)
+    for l in range(1, l_max + 1, 2):
+        sign = (-1)**((l + 1) // 2)
+        a_l = a_E_norm(l, kd)
+        dY = np.sqrt((2 * l + 1) / (4.0 * np.pi)) * lpmv(1, l, np.cos(theta))
+        amp += sign * (a_l / (kd * np.sqrt(l * (l + 1)))) * dY
+    return 0.5 * (amp**2)
+
+def total_power_multipole_norm(kd, l_max=9):
+    kd = np.asarray(kd, dtype=float)
+    x = kd / 2.0
+    total = np.zeros_like(kd)
+    for l in range(1, l_max + 1, 2):
+        total += ((2 * l + 1) / (l * (l + 1))) * (spherical_jn(l, x)**2)
+    return 0.5 * (kd**2) * total
+\end{lstlisting}
+
+\end{document}
